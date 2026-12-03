@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DonorController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Http\Request;
@@ -23,7 +24,10 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', RoleMiddleware::class . ':donor'])
     ->prefix('donor')->name('donor.')->group(function () {
-        Route::get('/dashboard', fn () => Inertia::render('Donor/Dashboard'))->name('dashboard');
+        Route::get('/dashboard', [DonorController::class, 'dashboard'])->name('dashboard');
+        Route::get('/search-donors', [DonorController::class, 'searchDonors'])->name('search');
+        Route::get('/my-requests', [DonorController::class, 'myRequests'])->name('requests');
+        Route::patch('/availability', [DonorController::class, 'updateAvailability'])->name('availability.update');
     });
 
 Route::middleware(['auth', RoleMiddleware::class . ':requester'])

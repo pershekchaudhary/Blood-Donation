@@ -6,6 +6,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Carbon;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -24,9 +25,12 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
+    /** Minimum days between whole-blood donations. */
+    public const DONATION_INTERVAL_DAYS = 90;
+
     protected $fillable = [
         'name', 'email', 'phone', 'password', 'role',
-        'blood_group', 'city', 'is_verified', 'is_available',
+        'blood_group', 'city', 'is_verified', 'is_available', 'last_donated_at',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -38,7 +42,22 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'is_verified' => 'boolean',
             'is_available' => 'boolean',
+            'last_donated_at' => 'date',
         ];
+    }
+
+    public function nextEligibleAt(): Carbon
+    {
+        if (! $this->last_donated_at) {
+            return now()->startOfDay();
+        }
+
+        return $this->last_donated_at->copy()->addDays(self::DONATION_INTERVAL_DAYS)->startOfDay();
+    }
+
+    public function isEligibleToDonate(): bool
+    {
+        return $this->nextEligibleAt()->lte(now()->startOfDay());
     }
 
     public function hasRole(string ...$roles): bool
